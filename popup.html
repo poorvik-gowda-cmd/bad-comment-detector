@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Bad Comment Detector</title>
+
+  <style>
+    body {
+      margin: 0;
+      padding: 16px;
+      width: 260px;
+      font-family: system-ui, sans-serif;
+      background: #0f172a;
+      color: #e5e7eb;
+    }
+
+    h1 {
+      font-size: 16px;
+      margin-bottom: 6px;
+    }
+
+    p {
+      font-size: 12px;
+      color: #9ca3af;
+      margin-bottom: 12px;
+    }
+
+    button {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      background: #dc2626;
+      color: white;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    input {
+      width: 100%;
+      margin-top: 6px;
+    }
+
+    .footer {
+      margin-top: 10px;
+      font-size: 11px;
+      color: #64748b;
+      text-align: center;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+  </style>
+</head>
+
+<body>
+  <h1>Bad Comment Detector</h1>
+  <p>Sensitivity control</p>
+
+  <label>Sensitivity</label>
+  <input type="range" id="sensitivity" min="0.3" max="0.9" step="0.05" value="0.6">
+  <div id="sensValue">Threshold: 0.6</div>
+
+  <button id="scanBtn">Scan Comments</button>
+
+  <div class="footer">YouTube only · v1.0</div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

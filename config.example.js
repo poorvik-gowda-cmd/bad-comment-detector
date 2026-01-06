@@ -1,0 +1,2 @@
+// config.example.js
+export const API_KEY = "PASTE_YOUR_API_KEY_HERE";
