@@ -2,71 +2,131 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Bad Comment Detector</title>
-
+  <title>Clean Feed</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&display=swap" rel="stylesheet">
   <style>
     body {
       margin: 0;
       padding: 16px;
-      width: 260px;
-      font-family: system-ui, sans-serif;
-      background: #0f172a;
-      color: #e5e7eb;
+      width: 280px;
+      font-family: 'Outfit', sans-serif;
+      background: #050505;
+      color: #fff;
     }
 
-    h1 {
-      font-size: 16px;
-      margin-bottom: 6px;
+    .brand {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: -1px;
+      color: #6366f1;
+      text-transform: uppercase;
+      line-height: 1;
+      margin-bottom: 4px;
     }
 
-    p {
-      font-size: 12px;
-      color: #9ca3af;
-      margin-bottom: 12px;
+    .status {
+      font-size: 11px;
+      font-weight: 700;
+      color: #475569;
+      text-transform: uppercase;
+      margin-bottom: 20px;
     }
 
-    button {
-      width: 100%;
-      padding: 10px;
-      border-radius: 8px;
-      border: none;
-      background: #dc2626;
-      color: white;
-      font-size: 14px;
+    .label {
+        font-size: 10px;
+        font-weight: 900;
+        text-transform: uppercase;
+        color: #6366f1;
+        margin-bottom: 8px;
+    }
+
+    .mood-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 20px;
+    }
+
+    .mood-btn {
+      background: #000;
+      border: 2px solid #fff;
+      color: #fff;
+      padding: 8px;
+      font-size: 9px;
+      font-weight: 900;
+      text-transform: uppercase;
       cursor: pointer;
+      transition: 0.1s;
     }
 
-    input {
+    .mood-btn.active {
+      background: #6366f1;
+      box-shadow: 4px 4px 0px #fff;
+      transform: translate(-2px, -2px);
+    }
+
+    .report-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        margin-bottom: 20px;
+    }
+
+    button.primary {
       width: 100%;
-      margin-top: 6px;
+      padding: 12px;
+      background: #6366f1;
+      border: 2px solid #fff;
+      color: white;
+      font-weight: 900;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 5px 5px 0px #fff;
+      transition: 0.1s;
+    }
+
+    button.primary:hover {
+        transform: translate(-2px, -2px);
+        box-shadow: 7px 7px 0px #fff;
     }
 
     .footer {
-      margin-top: 10px;
-      font-size: 11px;
-      color: #64748b;
+      margin-top: 15px;
+      font-size: 9px;
       text-align: center;
+      color: #334155;
+      font-weight: 700;
+      text-transform: uppercase;
     }
 
-    button:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
+    hr {
+        border: none;
+        border-top: 2px solid #1e293b;
+        margin: 15px 0;
     }
-
   </style>
 </head>
 
 <body>
-  <h1>Bad Comment Detector</h1>
-  <p>Sensitivity control</p>
+  <div class="brand">CLEAN FEED</div>
+  <div class="status" id="dynamicStatus">Calibrating...</div>
 
-  <label>Sensitivity</label>
-  <input type="range" id="sensitivity" min="0.3" max="0.9" step="0.05" value="0.6">
-  <div id="sensValue">Threshold: 0.6</div>
+  <div class="label">Mental State</div>
+  <div class="mood-grid">
+    <button class="mood-btn" id="mood-neutral" data-mood="neutral">Neut</button>
+    <button class="mood-btn" id="mood-stressed" data-mood="stressed">Strz</button>
+    <button class="mood-btn" id="mood-focused" data-mood="focused">Fcs</button>
+  </div>
 
-  <button id="scanBtn">Scan Comments</button>
+  <div class="label">Neural Feedback</div>
+  <div class="report-grid">
+    <button class="mood-btn" id="report-toxic">Toxic</button>
+    <button class="mood-btn" id="report-clean">Clean</button>
+  </div>
 
-  <div class="footer">YouTube only · v1.0</div>
+  <button class="primary" id="openDash">Open Dashboard</button>
+
+  <div class="footer">Adaptive Human-Centered Shield v2.0</div>
 
   <script src="popup.js"></script>
 </body>

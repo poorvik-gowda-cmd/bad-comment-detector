@@ -1,12 +1,13 @@
 {
   "manifest_version": 3,
-  "name": "Bad Comment Detector",
-  "version": "1.0",
-  "description": "Detects and hides toxic comments using ML",
+  "name": "Clean Feed",
+  "version": "2.0",
+  "description": "Adaptive Human-Centered Toxicity Filtering System using Behavioral Modeling.",
 
   "permissions": [
     "activeTab",
-    "scripting"
+    "scripting",
+    "storage"
   ],
 
   "host_permissions": [
@@ -14,7 +15,8 @@
     "*://*.reddit.com/*",
     "*://*.twitter.com/*",
     "*://*.x.com/*",
-    "*://*.instagram.com/*"
+    "*://*.instagram.com/*",
+    "http://localhost:8000/*"
   ],
 
   "content_scripts": [
@@ -33,6 +35,10 @@
 
   "action": {
     "default_popup": "popup.html"
+  },
+
+  "background": {
+    "service_worker": "background.js"
   }
 }
 

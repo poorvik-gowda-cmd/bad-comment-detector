@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clean Feed | Onboarding</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --accent: #f43f5e;
+            --bg: #050505;
+            --glass: rgba(255, 255, 255, 0.03);
+            --border: #ffffff;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: white;
+            font-family: 'Outfit', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-image: radial-gradient(circle at 20% 20%, #1e1b4b 0%, transparent 40%),
+                              radial-gradient(circle at 80% 80%, #4c0519 0%, transparent 40%);
+        }
+
+        .neo-card {
+            background: var(--glass);
+            backdrop-filter: blur(25px);
+            border: 4px solid var(--border);
+            padding: 50px;
+            border-radius: 0px; /* Neo-Brutalist sharpness */
+            width: 450px;
+            text-align: center;
+            box-shadow: 12px 12px 0px var(--primary); /* Hard shadow */
+            position: relative;
+            animation: slideIn 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        @keyframes slideIn {
+            from { transform: translate(-20px, -20px); opacity: 0; }
+            to { transform: translate(0, 0); opacity: 1; }
+        }
+
+        .step { display: none; }
+        .step.active { display: block; }
+
+        h1 { 
+            font-weight: 900; 
+            font-size: 3rem; 
+            text-transform: uppercase; 
+            margin: 0 0 10px 0;
+            letter-spacing: -2px;
+            line-height: 0.9;
+        }
+
+        p { color: #94a3b8; font-size: 1.1rem; margin-bottom: 30px; }
+
+        input {
+            width: 90%;
+            padding: 15px;
+            background: #000;
+            border: 3px solid var(--border);
+            color: white;
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 25px;
+            text-align: center;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+            box-shadow: 6px 6px 0px var(--primary);
+        }
+
+        button {
+            background: var(--primary);
+            color: white;
+            border: 3px solid var(--border);
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            cursor: pointer;
+            box-shadow: 6px 6px 0px var(--border);
+            transition: all 0.1s;
+        }
+
+        button:hover {
+            transform: translate(-2px, -2px);
+            box-shadow: 10px 10px 0px var(--border);
+        }
+
+        button:active {
+            transform: translate(4px, 4px);
+            box-shadow: 0px 0px 0px var(--border);
+        }
+
+        .label-float {
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            color: var(--primary);
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            background: var(--accent);
+            font-weight: 900;
+            font-size: 0.7rem;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="neo-card">
+        <!-- Step 1: Welcome -->
+        <div class="step active" id="step-1">
+            <div class="badge">SYSTEM READY</div>
+            <h1>CLEAN<br>FEED</h1>
+            <p>Adaptive Human-Centered Toxicity Shield</p>
+            <button onclick="nextStep(2)">Initialize</button>
+        </div>
+
+        <!-- Step 2: Age Input -->
+        <div class="step" id="step-2">
+            <h1>IDENTITY</h1>
+            <p>Please enter your age to configure safety levels.</p>
+            <span class="label-float">Years Old</span>
+            <input type="number" id="age-input" placeholder="00" min="5" max="120">
+            <br>
+            <button onclick="handleAgeSubmit()">Verify Age</button>
+        </div>
+
+        <!-- Step 3: PIN Setup -->
+        <div class="step" id="step-3">
+            <h1 id="pin-title">SECURITY</h1>
+            <p id="pin-desc">Set a 4-digit Parent PIN to lock safety settings.</p>
+            <span class="label-float">Secure PIN</span>
+            <input type="password" id="pin-input" maxlength="4" placeholder="••••">
+            <br>
+            <button onclick="finish()">Finalize</button>
+        </div>
+    </div>
+
+    <script src="onboarding.js"></script>
+</body>
+</html>

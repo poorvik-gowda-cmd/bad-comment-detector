@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+torch
+transformers
+pandas
+scikit-learn
+tqdm
+python-multipart
+joblib
+numpy
