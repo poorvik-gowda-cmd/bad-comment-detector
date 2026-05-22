@@ -23,6 +23,27 @@ LABELS = ["toxic", "severe_toxic", "obscene", "threat", "insult", "identity_hate
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
+# ========== CROWDSOURCED BLOCKLIST ENGINE ==========
+REPORT_THRESHOLD = 3
+report_counts = {}  # In-memory dictionary tracking reports: { "text": count }
+
+def load_reports():
+    """Loads existing user reports from CSV on startup to persist the blocklist."""
+    report_file = "data/user_reports.csv"
+    if os.path.isfile(report_file):
+        with open(report_file, "r", encoding="utf-8") as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                text = row.get("text", "").strip()
+                if text:
+                    report_counts[text] = report_counts.get(text, 0) + 1
+        print(f"Loaded {len(report_counts)} unique reported comments from disk.")
+    else:
+        print("No existing user reports found. Starting fresh.")
+
+load_reports()
+# ===================================================
+
 # Load model and tokenizer
 if os.path.exists(MODEL_PATH):
     print("Loading fine-tuned model...")
@@ -50,14 +71,32 @@ class ReportRequest(BaseModel):
 
 @app.get("/")
 def read_root():
-    return {"status": "Clean Feed API is running", "model_ready": MODEL_READY}
+    return {"status": "Clean Feed API is running", "model_ready": MODEL_READY, "blocklist_size": len(report_counts)}
 
 @app.post("/analyze")
 async def analyze_comment(request: CommentRequest):
     if not MODEL_READY:
         raise HTTPException(status_code=503, detail="Model not loaded. Please train the model first.")
 
-    inputs = tokenizer(request.text, return_tensors="pt", truncation=True, padding=True, max_length=128).to(device)
+    text = request.text.strip()
+
+    # 1. CROWDSOURCED OVERRIDE (Skip ML Model if heavily reported)
+    if report_counts.get(text, 0) >= REPORT_THRESHOLD:
+        print(f"⚠️ BLOCKLIST TRIGGERED for: '{text[:30]}...'")
+        return {
+            "toxic": 1.0,
+            "severe_toxic": 1.0,
+            "obscene": 1.0,
+            "threat": 1.0,
+            "insult": 1.0,
+            "identity_hate": 1.0,
+            "weighted_score": 1.0,
+            "flagged_by_users": True,
+            "report_count": report_counts[text]
+        }
+
+    # 2. STANDARD ML INFERENCE
+    inputs = tokenizer(text, return_tensors="pt", truncation=True, padding=True, max_length=128).to(device)
     
     with torch.no_grad():
         outputs = model(**inputs)
@@ -68,10 +107,9 @@ async def analyze_comment(request: CommentRequest):
     results = {LABELS[i]: float(probs[i]) for i in range(len(LABELS))}
     
     # Calculate Weighted Risk score
-    # score = (0.5 * toxic) + (0.3 * insult) + (0.9 * threat)
     weighted_score = (0.5 * results["toxic"]) + (0.3 * results["insult"]) + (0.9 * results["threat"])
-    
     results["weighted_score"] = weighted_score
+    results["flagged_by_users"] = False
     
     return results
 
@@ -95,6 +133,13 @@ async def report_comment(request: ReportRequest):
     Receives categorized reports from the in-page feedback system.
     Users can report revealed comments as toxic with a specific reason.
     """
+    text = request.text.strip()
+    
+    # 1. Update Real-Time In-Memory Tally
+    if text:
+        report_counts[text] = report_counts.get(text, 0) + 1
+
+    # 2. Save to Disk
     report_file = "data/user_reports.csv"
     file_exists = os.path.isfile(report_file)
     
@@ -114,6 +159,7 @@ async def report_comment(request: ReportRequest):
     return {
         "status": "Report recorded",
         "reason": request.reason,
+        "current_report_count": report_counts.get(text, 0),
         "message": "Thank you. This feedback will improve our model."
     }
 
