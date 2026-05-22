@@ -1,4 +1,5 @@
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import torch
 from transformers import DistilBertTokenizer, DistilBertForSequenceClassification
@@ -7,6 +8,15 @@ import csv
 from datetime import datetime
 
 app = FastAPI(title="Clean Feed Model API")
+
+# CORS: Allow Chrome extension and any origin to reach the API
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 MODEL_PATH = "models/clean_feed_distilbert"
 LABELS = ["toxic", "severe_toxic", "obscene", "threat", "insult", "identity_hate"]
@@ -31,6 +41,12 @@ class CommentRequest(BaseModel):
 class FeedbackRequest(BaseModel):
     text: str
     label: str  # e.g., "toxic" or "clean"
+
+class ReportRequest(BaseModel):
+    text: str
+    reason: str        # e.g., "child_threat", "violence", "harassment"
+    platform: str      # e.g., "youtube", "reddit"
+    url: str           # page URL where comment was found
 
 @app.get("/")
 def read_root():
@@ -64,6 +80,7 @@ async def collect_feedback(request: FeedbackRequest):
     feedback_file = "data/user_feedback.csv"
     file_exists = os.path.isfile(feedback_file)
     
+    os.makedirs("data", exist_ok=True)
     with open(feedback_file, mode='a', newline='', encoding='utf-8') as f:
         writer = csv.writer(f)
         if not file_exists:
@@ -71,6 +88,34 @@ async def collect_feedback(request: FeedbackRequest):
         writer.writerow([datetime.now().isoformat(), request.text, request.label])
     
     return {"status": "Feedback recorded", "count": "Check data/user_feedback.csv"}
+
+@app.post("/feedback-report")
+async def report_comment(request: ReportRequest):
+    """
+    Receives categorized reports from the in-page feedback system.
+    Users can report revealed comments as toxic with a specific reason.
+    """
+    report_file = "data/user_reports.csv"
+    file_exists = os.path.isfile(report_file)
+    
+    os.makedirs("data", exist_ok=True)
+    with open(report_file, mode='a', newline='', encoding='utf-8') as f:
+        writer = csv.writer(f)
+        if not file_exists:
+            writer.writerow(["timestamp", "text", "reason", "platform", "url"])
+        writer.writerow([
+            datetime.now().isoformat(),
+            request.text,
+            request.reason,
+            request.platform,
+            request.url
+        ])
+    
+    return {
+        "status": "Report recorded",
+        "reason": request.reason,
+        "message": "Thank you. This feedback will improve our model."
+    }
 
 if __name__ == "__main__":
     import uvicorn

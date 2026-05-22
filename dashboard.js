@@ -1,17 +1,22 @@
-// Clean Feed Dashboard - Hard Safety Version (With Reset)
+// Clean Feed Dashboard - Behavioral Dynamics Version
 
 function updateUI() {
     chrome.storage.local.get(null, (data) => {
         const settings = data.settings || { mood: "neutral", isMinor: false, baseThreshold: 0.6 };
-        const stats = data.stats || { totalScanned: 0, totalToxic: 0, unblurClicks: 0 };
+        const stats = data.stats || { totalScanned: 0, totalToxic: 0, unblurClicks: 0, activityLog: [] };
 
         // 1. Stats
         const scannedEl = document.getElementById("totalScanned");
         if (scannedEl) scannedEl.textContent = stats.totalScanned;
+        
         const toleranceEl = document.getElementById("toleranceScore");
         if (toleranceEl) {
             const tolerance = stats.totalToxic > 0 ? Math.round((stats.unblurClicks / stats.totalToxic) * 100) : 0;
             toleranceEl.textContent = tolerance + "%";
+            // Color code tolerance
+            if (tolerance > 50) toleranceEl.style.color = "#f43f5e"; // Red
+            else if (tolerance > 25) toleranceEl.style.color = "#fbbf24"; // Yellow
+            else toleranceEl.style.color = "#10b981"; // Green
         }
 
         // 2. Mood
@@ -43,13 +48,55 @@ function updateUI() {
         // 5. Gauge
         let t = settings.baseThreshold || 0.6;
         if (settings.mood === "stressed") t -= 0.15;
+        if (settings.mood === "focused") t += 0.05;
+        
+        const totalToxic = stats.totalToxic || 0;
+        const unblurClicks = stats.unblurClicks || 0;
+        if (totalToxic > 10) {
+            const toleranceRatio = unblurClicks / totalToxic;
+            if (toleranceRatio > 0.7) t -= 0.1;
+            else if (toleranceRatio < 0.2) t += 0.05;
+        }
+
         if (settings.isMinor) t = Math.min(t, 0.4);
+        t = Math.max(0.1, Math.min(0.9, t));
+
         const thresholdVal = document.getElementById("thresholdValue");
         const thresholdFill = document.getElementById("thresholdFill");
         if (thresholdVal) thresholdVal.textContent = t.toFixed(2);
         if (thresholdFill) {
             const rotation = (t * 180) - 90;
             thresholdFill.style.transform = `rotate(${rotation}deg)`;
+        }
+
+        // 6. Activity Log
+        const logContainer = document.getElementById("activityLog");
+        if (logContainer) {
+            logContainer.innerHTML = "";
+            if (!stats.activityLog || stats.activityLog.length === 0) {
+                logContainer.innerHTML = '<div class="log-item" style="color: #475569;">Awaiting neural signals...</div>';
+            } else {
+                // Show last 5 events
+                stats.activityLog.slice(0, 5).forEach(log => {
+                    const timeStr = new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                    let badgeColor = "#1e293b";
+                    if (log.type === "emergency") badgeColor = "#dc2626"; // Red
+                    else if (log.type === "warning") badgeColor = "#fbbf24"; // Yellow
+                    else if (log.type === "report") badgeColor = "#8b5cf6"; // Purple
+                    else if (log.type === "stress") badgeColor = "#ec4899"; // Pink
+
+                    const item = document.createElement("div");
+                    item.className = "log-item";
+                    item.innerHTML = `
+                        <div style="flex: 1;">
+                            <div style="font-size: 0.8rem; color: #94a3b8; margin-bottom: 4px;">${timeStr}</div>
+                            <div style="font-size: 0.95rem;">${log.message}</div>
+                        </div>
+                        <span class="label-badge" style="background: ${badgeColor};">${log.type ? log.type.toUpperCase() : "EVENT"}</span>
+                    `;
+                    logContainer.appendChild(item);
+                });
+            }
         }
     });
 }
@@ -106,5 +153,6 @@ document.addEventListener("click", (e) => {
     }
 });
 
-setInterval(updateUI, 1000);
+// Update every 2 seconds
+setInterval(updateUI, 2000);
 updateUI();

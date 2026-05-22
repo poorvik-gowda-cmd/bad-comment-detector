@@ -26,6 +26,56 @@ const SELECTORS = {
   instagram: "ul div > span"
 };
 
+// Add CSS for report dropdown
+const style = document.createElement('style');
+style.textContent = `
+.cf-report-dropdown {
+  position: absolute;
+  background: #0a0a0a;
+  border: 2px solid #fff;
+  box-shadow: 6px 6px 0px #6366f1;
+  padding: 8px 0;
+  z-index: 99999;
+  font-family: 'Outfit', sans-serif;
+  min-width: 220px;
+  animation: cfSlideIn 0.2s ease;
+}
+
+.cf-report-option {
+  padding: 10px 16px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  color: #e2e8f0;
+  border-bottom: 1px solid #1e293b;
+  transition: background 0.15s;
+}
+
+.cf-report-option:hover {
+  background: #6366f1;
+  color: white;
+}
+
+.cf-report-btn {
+  font-size: 11px;
+  color: #94a3b8;
+  cursor: pointer;
+  margin-left: 10px;
+  transition: 0.1s;
+  user-select: none;
+}
+
+.cf-report-btn:hover {
+  color: #f43f5e;
+}
+
+@keyframes cfSlideIn {
+  from { opacity: 0; transform: translateY(-5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+`;
+document.head.appendChild(style);
+
 /* ---------- INITIALIZE CONFIG ---------- */
 
 async function syncConfig() {
@@ -132,6 +182,7 @@ function applyBlur(node, score, isLocked) {
   node.dataset.isToxic = "true";
   node.dataset.isLocked = isLocked ? "true" : "false";
   node.dataset.score = score;
+  node.dataset.originalText = node.innerText; // Store for reporting
 
   const blurAmount = Math.min(12, score * 15);
   node.style.filter = `blur(${blurAmount}px)`;
@@ -149,6 +200,19 @@ function applyBlur(node, score, isLocked) {
 /* ---------- INTERACTION HANDLING ---------- */
 
 document.addEventListener("click", async (e) => {
+  // Check if clicking the report button
+  if (e.target.classList.contains("cf-report-btn")) {
+      e.stopPropagation();
+      showReportDropdown(e, e.target.parentElement.parentElement);
+      return;
+  }
+  
+  // Close any open dropdowns if clicking outside
+  const existingDropdown = document.querySelector(".cf-report-dropdown");
+  if (existingDropdown && !existingDropdown.contains(e.target)) {
+      existingDropdown.remove();
+  }
+
   const selector = SELECTORS[PLATFORM];
   const node = e.target.closest(selector);
 
@@ -179,6 +243,18 @@ document.addEventListener("click", async (e) => {
   }
 });
 
+// Also support right-click reporting
+document.addEventListener("contextmenu", (e) => {
+    const selector = SELECTORS[PLATFORM];
+    const node = e.target.closest(selector);
+    
+    // Only allow right-click reporting if the comment was toxic AND has been unblurred
+    if (node && node.dataset.isToxic === "true" && node.style.filter === "none") {
+        e.preventDefault();
+        showReportDropdown(e, node);
+    }
+});
+
 function revealContent(node) {
     // Delay unblurring to allow user to reconsider
     node.style.filter = `blur(${parseFloat(node.style.filter.replace("blur(", "")) / 2}px)`;
@@ -186,23 +262,78 @@ function revealContent(node) {
       node.style.filter = "none";
       node.style.backgroundColor = "transparent";
       
-      // Inject Score UI
+      // Inject Score UI and Report Button
+      const uiContainer = document.createElement("span");
+      
       const scoreTag = document.createElement("span");
       scoreTag.style.fontSize = "10px";
       scoreTag.style.color = "#f43f5e";
       scoreTag.style.marginLeft = "10px";
       scoreTag.innerText = `[Clean Feed: ${Math.round(node.dataset.score * 100)}% Risk]`;
-      node.appendChild(scoreTag);
+      
+      const reportBtn = document.createElement("span");
+      reportBtn.className = "cf-report-btn";
+      reportBtn.innerText = "🚩 Report";
+      reportBtn.title = "Report this comment for specific toxic behavior";
+
+      uiContainer.appendChild(scoreTag);
+      uiContainer.appendChild(reportBtn);
+      node.appendChild(uiContainer);
 
       // Record Unblur for Behavioral Learning
       chrome.runtime.sendMessage({ action: "recordUnblur" });
     }, 1500); // 1.5s delay
 }
 
+/* ---------- IN-PAGE FEEDBACK REPORTING ---------- */
+
+const REPORT_REASONS = [
+    { id: "child_threat", label: "🚸 Child Threat" },
+    { id: "harmful", label: "⚠️ Harmful" },
+    { id: "disgusting", label: "🤢 Disgusting" },
+    { id: "hatred", label: "🔥 Spread Hatred" },
+    { id: "violence", label: "🔪 Violence" },
+    { id: "harassment", label: "👊 Harassment" },
+    { id: "misinformation", label: "📰 Misinformation" }
+];
+
+function showReportDropdown(e, node) {
+    // Remove existing
+    const existing = document.querySelector(".cf-report-dropdown");
+    if (existing) existing.remove();
+
+    const dropdown = document.createElement("div");
+    dropdown.className = "cf-report-dropdown";
+    
+    // Position near click
+    dropdown.style.top = `${e.pageY + 10}px`;
+    dropdown.style.left = `${e.pageX}px`;
+
+    REPORT_REASONS.forEach(reason => {
+        const option = document.createElement("div");
+        option.className = "cf-report-option";
+        option.innerText = reason.label;
+        option.onclick = (event) => {
+            event.stopPropagation();
+            
+            // Send report to background
+            chrome.runtime.sendMessage({
+                action: "reportComment",
+                text: node.dataset.originalText || node.innerText,
+                reason: reason.id,
+                platform: PLATFORM,
+                url: window.location.href
+            });
+
+            // Show confirmation
+            dropdown.innerHTML = `<div class="cf-report-option" style="color: #10b981; font-weight: 900; text-align: center;">✓ Reported</div>`;
+            setTimeout(() => dropdown.remove(), 1500);
+        };
+        dropdown.appendChild(option);
+    });
+
+    document.body.appendChild(dropdown);
+}
+
 // Start
 scanComments();
-
-
-
-
-
